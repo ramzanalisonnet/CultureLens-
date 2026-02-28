@@ -25,12 +25,7 @@ class CulturalDecoderAgent:
     """
     
     def __init__(self, llm_client=None):
-        """
-        Initialize Cultural Decoder Agent
-        
-        Args:
-            llm_client: LLM client (OpenAI compatible API)
-        """
+        """Initialize Cultural Decoder Agent."""
         self.llm_client = llm_client
         self.vector_store = get_vector_store()
         self.config = get_agent_config("cultural_decoder")
@@ -70,17 +65,7 @@ HSK Level: {hsk_level}"""
         context: Optional[str] = None, 
         hsk_level: HSKLevel = HSKLevel.HSK3
     ) -> CulturalExplanation:
-        """
-        Decode cultural meaning of Chinese text
-        
-        Args:
-            text: Chinese text to decode
-            context: Surrounding context
-            hsk_level: User's HSK proficiency level
-        
-        Returns:
-            CulturalExplanation object
-        """
+        """Decode cultural meaning of Chinese text."""
         # Step 1: Perception - understand what we're analyzing
         if not context:
             context = text
@@ -95,16 +80,7 @@ HSK Level: {hsk_level}"""
         return explanation
     
     def _retrieve_cultural_context(self, text: str, n_results: int = 3) -> list:
-        """
-        Retrieve relevant cultural context from vector store
-        
-        Args:
-            text: Text to find context for
-            n_results: Number of results to retrieve
-        
-        Returns:
-            List of relevant documents
-        """
+        """Retrieve relevant cultural context from vector store."""
         try:
             results = self.vector_store.get_cultural_context(text, n_results=n_results)
             return results
@@ -134,18 +110,7 @@ HSK Level: {hsk_level}"""
         rag_context: str,
         hsk_level: HSKLevel
     ) -> CulturalExplanation:
-        """
-        Generate cultural explanation using LLM
-        
-        Args:
-            text: Text to explain
-            context: Surrounding context
-            rag_context: Retrieved cultural background
-            hsk_level: HSK level for adaptation
-        
-        Returns:
-            CulturalExplanation object
-        """
+        """Generate cultural explanation using LLM."""
         try:
             # Build prompt
             hsk_instruction = get_hsk_instruction(hsk_level.value)
@@ -161,9 +126,7 @@ HSK Level: {hsk_level}"""
             # Call LLM
             if self.llm_client:
                 response = self._call_llm(prompt)
-                print(f"LLM Response received, length: {len(response) if response else 0}")
                 explanation_data = self._parse_llm_response(response, text, hsk_level)
-                print(f"Parsed data keys: {list(explanation_data.keys()) if isinstance(explanation_data, dict) else 'Not a dict!'}")
             else:
                 # Mock response for testing
                 explanation_data = self._generate_mock_explanation(text, hsk_level)
@@ -176,13 +139,10 @@ HSK Level: {hsk_level}"""
             required_fields = ["literal", "cultural_meaning", "western_analogy"]
             for field in required_fields:
                 if field not in explanation_data:
-                    print(f"Warning: Missing required field '{field}', adding default")
                     explanation_data[field] = f"[Mock data for {field}]"
-            
-            print(f"Creating CulturalExplanation with data: {list(explanation_data.keys())}")
                 
             # Create CulturalExplanation object
-            result = CulturalExplanation(
+            return CulturalExplanation(
                 literal=explanation_data.get("literal", ""),
                 cultural_meaning=explanation_data.get("cultural_meaning", ""),
                 historical_background=explanation_data.get("historical_background"),
@@ -190,25 +150,13 @@ HSK Level: {hsk_level}"""
                 modern_usage=explanation_data.get("modern_usage"),
                 difficulty_adapted=True
             )
-            print(f"Successfully created CulturalExplanation")
-            return result
             
         except Exception as e:
             print(f"Error in _generate_explanation: {type(e).__name__}: {e}")
-            import traceback
-            traceback.print_exc()
             raise
     
     def _call_llm(self, prompt: str) -> str:
-        """
-        Call LLM API
-        
-        Args:
-            prompt: Prompt text
-        
-        Returns:
-            LLM response text
-        """
+        """Call LLM API."""
         try:
             response = self.llm_client.chat.completions.create(
                 model=os.getenv("LLM_MODEL", "gpt-4"),
@@ -217,7 +165,8 @@ HSK Level: {hsk_level}"""
                     {"role": "user", "content": prompt}
                 ],
                 temperature=self.config["temperature"],
-                max_tokens=self.config["max_tokens"]
+                max_tokens=self.config["max_tokens"],
+                timeout=90
             )
             return response.choices[0].message.content
         except Exception as e:
@@ -225,15 +174,7 @@ HSK Level: {hsk_level}"""
             return ""
     
     def _parse_llm_response(self, response: str, text: str = "", hsk_level: HSKLevel = HSKLevel.HSK1) -> Dict:
-        """
-        Parse LLM response into structured data
-        
-        Args:
-            response: LLM response text
-        
-        Returns:
-            Dictionary with explanation fields
-        """
+        """Parse LLM response into structured data."""
         # Try to parse as JSON
         try:
             # Look for JSON block in response
@@ -289,16 +230,7 @@ HSK Level: {hsk_level}"""
         return data
     
     def _generate_mock_explanation(self, text: str, hsk_level: HSKLevel) -> Dict:
-        """
-        Generate mock explanation for testing (when no LLM available)
-        
-        Args:
-            text: Text to explain
-            hsk_level: HSK level
-        
-        Returns:
-            Mock explanation dictionary
-        """
+        """Generate mock explanation for testing (when no LLM available)."""
         # Special handling for common examples
         if "指鹿为马" in text:
             return {
@@ -328,13 +260,5 @@ HSK Level: {hsk_level}"""
 
 
 def create_cultural_decoder(llm_client=None) -> CulturalDecoderAgent:
-    """
-    Factory function to create Cultural Decoder Agent
-    
-    Args:
-        llm_client: Optional LLM client
-    
-    Returns:
-        CulturalDecoderAgent instance
-    """
+    """Factory function to create Cultural Decoder Agent."""
     return CulturalDecoderAgent(llm_client=llm_client)

@@ -9,6 +9,8 @@ When analyzing a Chinese phrase or passage, you must provide a comprehensive cul
 5. MODERN USAGE: Explain how this phrase/concept is used in modern Chinese contexts
 
 IMPORTANT GUIDELINES:
+- ALL explanations MUST be written entirely in ENGLISH. You may include original Chinese terms in parentheses for reference, but all explanations must be in English.
+- Provide DETAILED explanations. Each field should be at least 2-3 sentences minimum. Be thorough and educational.
 - Be encouraging and supportive in tone
 - Explain WHY cultural elements matter, not just WHAT they are
 - Connect ancient wisdom to modern situations
@@ -56,4 +58,4 @@ Text: {text}
 Context: {context}
 HSK Level: {hsk_level}
 
-Provide your analysis in the same structured format as the examples above.
+Provide your analysis in the same structured JSON format as the examples above. ALL text must be in English with detailed explanations.

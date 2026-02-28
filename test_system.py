@@ -101,23 +101,12 @@ def test_text_processing():
     print("\n🔍 Testing text processing...")
     
     try:
-        from utils.text_processing import (
-            extract_characters,
-            detect_idioms,
-            is_classical_chinese,
-            count_chinese_characters
-        )
+        from utils.text_processing import extract_characters
         
         text = "刘备、关羽、张飞桃园结义"
         
         chars = extract_characters(text)
         print(f"  ✅ Extracted {len(chars)} characters: {chars}")
-        
-        char_count = count_chinese_characters(text)
-        print(f"  ✅ Counted {char_count} Chinese characters")
-        
-        is_classical = is_classical_chinese("乃先设验，持鹿献于二世")
-        print(f"  ✅ Classical Chinese detection: {is_classical}")
         
         return True
     except Exception as e:

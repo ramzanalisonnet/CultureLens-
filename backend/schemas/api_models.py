@@ -95,16 +95,73 @@ class RelationshipRequest(BaseModel):
     existing_characters: Optional[List[str]] = Field(None, description="Known characters to focus on")
 
 
-class RAGDocument(BaseModel):
-    """Document structure for RAG system"""
-    doc_id: str
-    title: str
-    content: str
-    metadata: Dict[str, str]
-
-
 class HealthResponse(BaseModel):
     """Health check response"""
     status: str
     version: str
     components: Dict[str, str]
+
+
+# ─── Collaborative Annotation Models ─────────────────────────────────────────
+
+class AnnotationCreate(BaseModel):
+    """Request to create a new annotation"""
+    session_id: str = Field(..., description="Shared session ID for collaboration")
+    user_name: str = Field(..., description="Display name of the annotator")
+    text: str = Field(..., description="The full source text being annotated")
+    start_offset: int = Field(..., ge=0, description="Start character offset of selected span")
+    end_offset: int = Field(..., ge=0, description="End character offset of selected span")
+    selected_text: str = Field(..., description="The highlighted text span")
+    note: str = Field(..., description="The annotation note / comment")
+    color: str = Field("#ffeb3b", description="Highlight color hex code")
+
+
+class Annotation(BaseModel):
+    """A single annotation with metadata"""
+    id: str = Field(..., description="Unique annotation ID")
+    session_id: str
+    user_name: str
+    text: str
+    start_offset: int
+    end_offset: int
+    selected_text: str
+    note: str
+    color: str
+    created_at: str = Field(..., description="ISO 8601 timestamp")
+    ai_insight: Optional[str] = Field(None, description="Optional AI-generated cultural insight for the selection")
+
+
+class AnnotationSession(BaseModel):
+    """A collaborative annotation session"""
+    session_id: str
+    title: str
+    source_text: str
+    created_at: str
+    participants: List[str]
+    annotation_count: int
+
+
+class SessionCreate(BaseModel):
+    """Request to create a new annotation session"""
+    title: str = Field(..., description="Session title (e.g., 'Chapter 1 of Dream of the Red Chamber')")
+    source_text: str = Field(..., description="The full Chinese text to annotate collaboratively")
+    user_name: str = Field(..., description="Name of the session creator")
+
+
+class AnnotationUpdate(BaseModel):
+    """Request to update an annotation's note"""
+    note: str = Field(..., description="Updated annotation note")
+
+
+class SessionListResponse(BaseModel):
+    """Response with list of available sessions"""
+    sessions: List[AnnotationSession]
+
+
+class AnnotationListResponse(BaseModel):
+    """Response with annotations for a session"""
+    session_id: str
+    title: str
+    source_text: str
+    annotations: List[Annotation]
+    participants: List[str]

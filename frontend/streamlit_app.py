@@ -6,8 +6,10 @@ Interactive UI for Chinese classical literature analysis
 import streamlit as st
 import requests
 import json
+import base64
 from typing import Dict, Optional
 import streamlit.components.v1 as components
+from annotation_page import render_annotation_page
 
 # API configuration
 API_BASE_URL = "http://localhost:8001"
@@ -35,13 +37,6 @@ st.markdown("""
         text-align: center;
         margin-bottom: 2rem;
     }
-    .explanation-card {
-        background-color: #f9f9f9;
-        padding: 1.5rem;
-        border-radius: 10px;
-        border-left: 4px solid #c41e3a;
-        margin-bottom: 1rem;
-    }
     .cultural-section {
         background-color: #fff8e1;
         padding: 1rem;
@@ -67,6 +62,32 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 
+def fetch_pronunciation(text: str, speed: str = "medium", voice: str = "xiaoxiao") -> Optional[bytes]:
+    """Fetch audio pronunciation from the backend TTS endpoint."""
+    try:
+        r = requests.get(
+            f"{API_BASE_URL}/audio/pronounce",
+            params={"text": text, "speed": speed, "voice": voice},
+            timeout=20,
+        )
+        if r.status_code == 200 and r.content:
+            return r.content
+        return None
+    except Exception:
+        return None
+
+
+def render_audio_player(audio_bytes: bytes):
+    """Render an HTML5 audio player with autoplay via Streamlit components."""
+    b64 = base64.b64encode(audio_bytes).decode()
+    html = (
+        f'<audio controls autoplay style="width:100%;height:40px;">'
+        f'<source src="data:audio/mpeg;base64,{b64}" type="audio/mpeg">'
+        f'</audio>'
+    )
+    st.markdown(html, unsafe_allow_html=True)
+
+
 def call_api(endpoint: str, data: Dict) -> Optional[Dict]:
     """
     Call CultureLens API
@@ -80,15 +101,15 @@ def call_api(endpoint: str, data: Dict) -> Optional[Dict]:
     """
     try:
         url = f"{API_BASE_URL}{endpoint}"
-        response = requests.post(url, json=data, timeout=30)
+        response = requests.post(url, json=data, timeout=120)
         response.raise_for_status()
         return response.json()
     except requests.exceptions.ConnectionError:
         st.error("⚠️ Cannot connect to backend API. Please ensure the backend server is running.")
-        st.info("Start the backend with: `cd backend && python main.py`")
+        st.info("Start the backend with: `cd backend && python run_backend.py`")
         return None
     except requests.exceptions.Timeout:
-        st.error("⏱️ Request timed out. The analysis is taking longer than expected.")
+        st.error("⏱️ Request timed out. The LLM API is responding slowly. Please try again or use a single analysis mode (Cultural / Subtext / Relationships).")
         return None
     except Exception as e:
         st.error(f"❌ API Error: {str(e)}")
@@ -123,12 +144,18 @@ def create_d3_graph(graph_data: Dict) -> str:
                 margin: 0;
                 padding: 0;
                 font-family: Arial, sans-serif;
+                display: flex;
+                justify-content: center;
+                align-items: center;
             }}
             #graph {{
                 width: 100%;
                 height: 500px;
                 border: 1px solid #ddd;
                 border-radius: 8px;
+                display: block;
+                margin: 0 auto;
+                background: #fafafa;
             }}
             .node {{
                 cursor: pointer;
@@ -139,8 +166,13 @@ def create_d3_graph(graph_data: Dict) -> str:
                 stroke-opacity: 0.6;
             }}
             .node-label {{
-                font-size: 12px;
+                font-size: 14px;
+                font-weight: bold;
                 pointer-events: none;
+                fill: #ffffff;
+                stroke: #333333;
+                stroke-width: 0.5px;
+                paint-order: stroke;
             }}
         </style>
     </head>
@@ -150,7 +182,8 @@ def create_d3_graph(graph_data: Dict) -> str:
             const nodes = {nodes_json};
             const links = {links_json};
             
-            const width = 700;
+            const container = document.getElementById('graph');
+            const width = container.parentElement.clientWidth || 700;
             const height = 500;
             
             // Color scale for sentiment
@@ -163,8 +196,9 @@ def create_d3_graph(graph_data: Dict) -> str:
             
             // Create SVG
             const svg = d3.select("#graph")
-                .attr("width", width)
-                .attr("height", height);
+                .attr("width", "100%")
+                .attr("height", height)
+                .attr("viewBox", `0 0 ${{width}} ${{height}}`);
             
             // Create simulation
             const simulation = d3.forceSimulation(nodes)
@@ -339,11 +373,13 @@ def render_relationship_graph(graph: Dict):
             if description:
                 st.caption(description)
     
-    # Render D3 graph
+    # Render D3 graph - centered
     if graph_json.get("nodes") and graph_json.get("links"):
-        st.markdown("**Interactive Graph:**")
-        graph_html = create_d3_graph(graph_json)
-        components.html(graph_html, height=520)
+        col_left, col_center, col_right = st.columns([1, 6, 1])
+        with col_center:
+            st.markdown("**Interactive Graph:**")
+            graph_html = create_d3_graph(graph_json)
+            components.html(graph_html, height=520)
     else:
         st.info("No relationships detected in the text.")
 
@@ -373,6 +409,16 @@ def main():
         </div>
         """, unsafe_allow_html=True)
         
+        # Navigation
+        st.markdown("### Navigation")
+        app_mode = st.radio(
+            "Choose a mode:",
+            ["🔍 Text Analysis", "📝 Collaborative Annotation"],
+            label_visibility="collapsed",
+        )
+        
+        st.markdown("---")
+        
         st.markdown("### Settings")
         
         hsk_level = st.selectbox(
@@ -391,12 +437,37 @@ def main():
         if st.button("🦌 指鹿为马"):
             st.session_state.example_text = "指鹿为马"
             st.session_state.example_context = "赵高欲为乱，恐群臣不听，乃先设验，持鹿献于二世，曰：'马也。'"
+            st.rerun()
         
         if st.button("🌸 红楼梦片段"):
             st.session_state.example_text = "黛玉冷笑道：'我说呢，亏在那里绊住了。原来有新人了，比不得我这老人了。'"
             st.session_state.example_context = "宝玉未来看黛玉，黛玉心中不悦"
+            st.rerun()
+        
+        if st.button("⚔️ 金盆洗手"):
+            st.session_state.example_text = "金盆洗手"
+            st.session_state.example_context = "武林人士说他要金盆洗手，从此退出江湖。"
+            st.rerun()
+        
+        if st.button("🍑 桃园结义"):
+            st.session_state.example_text = "不求同年同月同日生，但求同年同月同日死"
+            st.session_state.example_context = "刘备、关羽、张飞在桃园义结金兰，焚香再拜而说誓"
+            st.rerun()
     
-    # Main content
+    # ── Route based on navigation ──
+    if app_mode == "📝 Collaborative Annotation":
+        render_annotation_page()
+        # Footer
+        st.markdown("---")
+        st.markdown(
+            '<div style="text-align: center; color: #666;">'
+            'CultureLens 文心透镜 | AI-Powered Chinese Literature Analysis'
+            '</div>',
+            unsafe_allow_html=True
+        )
+        return
+    
+    # ── Main analysis content (original) ──
     st.markdown("### 📝 Enter Chinese Text")
     
     # Text input
@@ -414,26 +485,75 @@ def main():
         placeholder="Surrounding text or scene description..."
     )
     
+    # ── Audio Pronunciation Section ──
+    if text and text.strip():
+        with st.expander("🔊 Pronunciation Guide", expanded=False):
+            hsk_speed_map = {
+                "HSK1": 0, "HSK2": 0, "HSK3": 1,
+                "HSK4": 1, "HSK5": 2, "HSK6": 2,
+            }
+            col_voice, col_speed, col_play = st.columns([2, 2, 2])
+            with col_voice:
+                voice_choice = st.selectbox(
+                    "Voice:",
+                    ["xiaoxiao", "xiaoyi", "yunjian", "yunxi", "yunyang"],
+                    format_func=lambda v: {
+                        "xiaoxiao": "👩 Xiaoxiao (warm)",
+                        "xiaoyi": "👩 Xiaoyi (lively)",
+                        "yunjian": "👨 Yunjian (confident)",
+                        "yunxi": "👨 Yunxi (cheerful)",
+                        "yunyang": "👨 Yunyang (professional)",
+                    }.get(v, v),
+                    key="audio_voice",
+                )
+            with col_speed:
+                speed_choice = st.selectbox(
+                    "Speed:",
+                    ["slow", "medium", "fast"],
+                    index=hsk_speed_map.get(hsk_level, 1),
+                    format_func=lambda s: {
+                        "slow": "🐢 Slow (HSK 1-2)",
+                        "medium": "🚶 Medium (HSK 3-4)",
+                        "fast": "🏃 Fast (HSK 5-6)",
+                    }.get(s, s),
+                    key="audio_speed",
+                )
+            with col_play:
+                st.markdown("<br>", unsafe_allow_html=True)
+                play_clicked = st.button("🔊 Listen", use_container_width=True, key="play_main")
+            
+            if play_clicked:
+                with st.spinner("Generating audio..."):
+                    audio = fetch_pronunciation(text.strip()[:500], speed_choice, voice_choice)
+                    if audio:
+                        st.session_state["last_audio"] = audio
+                        st.session_state["last_audio_text"] = text.strip()[:500]
+                    else:
+                        st.warning("Could not generate audio. Check backend connection.")
+            
+            if st.session_state.get("last_audio") and st.session_state.get("last_audio_text") == text.strip()[:500]:
+                render_audio_player(st.session_state["last_audio"])
+    
     # Analysis buttons
     col1, col2, col3, col4 = st.columns(4)
     
     with col1:
-        analyze_all = st.button("🔍 Analyze All", type="primary", width='stretch')
+        analyze_all = st.button("🔍 Analyze All", type="primary", use_container_width=True)
     
     with col2:
-        analyze_cultural = st.button("📚 Cultural Only", width='stretch')
+        analyze_cultural = st.button("📚 Cultural Only", use_container_width=True)
     
     with col3:
-        analyze_subtext = st.button("💭 Subtext Only", width='stretch')
+        analyze_subtext = st.button("💭 Subtext Only", use_container_width=True)
     
     with col4:
-        analyze_relationships = st.button("🕸️ Relationships Only", width='stretch')
+        analyze_relationships = st.button("🕸️ Relationships Only", use_container_width=True)
     
     # Process analysis
-    if text:
+    if text and text.strip():
         request_data = {
-            "text": text,
-            "context": context if context else None,
+            "text": text.strip(),
+            "context": context.strip() if context and context.strip() else None,
             "hsk_level": hsk_level
         }
         
@@ -490,7 +610,7 @@ def main():
                     st.success("✅ Relationship graph generated!")
                     render_relationship_graph(response)
     
-    else:
+    elif not text or not text.strip():
         st.info("👆 Enter some Chinese text above to start analyzing, or try the quick examples in the sidebar!")
     
     # Footer

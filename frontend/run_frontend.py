@@ -27,7 +27,7 @@ if __name__ == "__main__":
     print("Starting Streamlit UI...")
     print("The app will open in your browser automatically")
     print("=" * 60)
-    print("⚠️  Make sure the backend server is running on http://localhost:8000")
+    print("⚠️  Make sure the backend server is running on http://localhost:8001")
     print("=" * 60)
     
     # Run Streamlit

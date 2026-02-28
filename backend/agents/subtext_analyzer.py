@@ -25,12 +25,7 @@ class SubtextAnalyzerAgent:
     """
     
     def __init__(self, llm_client=None):
-        """
-        Initialize Subtext Analyzer Agent
-        
-        Args:
-            llm_client: LLM client (OpenAI compatible API)
-        """
+        """Initialize Subtext Analyzer Agent."""
         self.llm_client = llm_client
         self.vector_store = get_vector_store()
         self.config = get_agent_config("subtext_analyzer")
@@ -72,18 +67,7 @@ Provide:
         context: Optional[str] = None,
         hsk_level: HSKLevel = HSKLevel.HSK3
     ) -> SubtextAnalysis:
-        """
-        Analyze subtext and hidden meanings
-        
-        Args:
-            text: Text to analyze
-            speaker: Character speaking (if known)
-            context: Scene context
-            hsk_level: User's HSK level
-        
-        Returns:
-            SubtextAnalysis object
-        """
+        """Analyze subtext and hidden meanings."""
         # Step 1: Perception - understand the dialogue/text
         if not context:
             context = "No additional context provided."
@@ -101,16 +85,7 @@ Provide:
         return analysis
     
     def _retrieve_communication_context(self, text: str, n_results: int = 2) -> list:
-        """
-        Retrieve relevant context about communication patterns
-        
-        Args:
-            text: Text to analyze
-            n_results: Number of results
-        
-        Returns:
-            List of relevant documents
-        """
+        """Retrieve relevant context about communication patterns."""
         try:
             # Search for cultural concepts related to indirect communication
             results = self.vector_store.search(
@@ -142,19 +117,7 @@ Provide:
         rag_context: str,
         hsk_level: HSKLevel
     ) -> SubtextAnalysis:
-        """
-        Generate subtext analysis using LLM
-        
-        Args:
-            text: Text to analyze
-            speaker: Speaker name
-            context: Scene context
-            rag_context: Retrieved cultural context
-            hsk_level: HSK level
-        
-        Returns:
-            SubtextAnalysis object
-        """
+        """Generate subtext analysis using LLM."""
         # Build prompt
         hsk_instruction = get_hsk_instruction(hsk_level.value)
         
@@ -168,7 +131,7 @@ Provide:
         # Call LLM
         if self.llm_client:
             response = self._call_llm(prompt)
-            analysis_data = self._parse_llm_response(response)
+            analysis_data = self._parse_llm_response(response, text)
         else:
             # Mock response for testing
             analysis_data = self._generate_mock_analysis(text)
@@ -192,24 +155,31 @@ Provide:
                     {"role": "user", "content": prompt}
                 ],
                 temperature=self.config["temperature"],
-                max_tokens=self.config["max_tokens"]
+                max_tokens=self.config["max_tokens"],
+                timeout=90
             )
             return response.choices[0].message.content
         except Exception as e:
             print(f"LLM API error: {e}")
             return ""
     
-    def _parse_llm_response(self, response: str) -> Dict:
+    def _parse_llm_response(self, response: str, text: str = "") -> Dict:
         """Parse LLM response into structured data"""
+        if not response or not response.strip():
+            print("Warning: Empty LLM response, using mock fallback.")
+            return self._generate_mock_analysis(text)
+        
         # Try JSON parsing
         try:
             json_start = response.find("{")
             json_end = response.rfind("}") + 1
             if json_start != -1 and json_end > json_start:
                 json_str = response[json_start:json_end]
-                return json.loads(json_str)
-        except:
-            pass
+                parsed = json.loads(json_str)
+                if isinstance(parsed, dict) and parsed:
+                    return parsed
+        except (json.JSONDecodeError, ValueError) as e:
+            print(f"JSON parsing error in subtext analyzer: {e}")
         
         # Fallback: section-based parsing
         data = {}
@@ -238,6 +208,11 @@ Provide:
                     data[key] = response[start:end].strip()
                     break
         
+        # If parsing found nothing useful, fall back to mock
+        if not data:
+            print("Warning: Could not parse subtext response. Using mock fallback.")
+            return self._generate_mock_analysis(text)
+        
         return data
     
     def _generate_mock_analysis(self, text: str) -> Dict:
@@ -264,13 +239,5 @@ Provide:
 
 
 def create_subtext_analyzer(llm_client=None) -> SubtextAnalyzerAgent:
-    """
-    Factory function to create Subtext Analyzer Agent
-    
-    Args:
-        llm_client: Optional LLM client
-    
-    Returns:
-        SubtextAnalyzerAgent instance
-    """
+    """Factory function to create Subtext Analyzer Agent."""
     return SubtextAnalyzerAgent(llm_client=llm_client)

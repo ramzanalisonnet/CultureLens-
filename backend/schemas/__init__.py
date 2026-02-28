@@ -9,8 +9,14 @@ from schemas.api_models import (
     Relationship,
     RelationshipGraph,
     AnalysisResponse,
-    RAGDocument,
-    HealthResponse
+    HealthResponse,
+    SessionCreate,
+    AnnotationCreate,
+    AnnotationUpdate,
+    AnnotationSession,
+    Annotation,
+    AnnotationListResponse,
+    SessionListResponse,
 )
 
 __all__ = [
@@ -23,6 +29,12 @@ __all__ = [
     "Relationship",
     "RelationshipGraph",
     "AnalysisResponse",
-    "RAGDocument",
-    "HealthResponse"
+    "HealthResponse",
+    "SessionCreate",
+    "AnnotationCreate",
+    "AnnotationUpdate",
+    "AnnotationSession",
+    "Annotation",
+    "AnnotationListResponse",
+    "SessionListResponse",
 ]

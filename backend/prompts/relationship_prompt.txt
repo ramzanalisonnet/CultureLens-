@@ -47,7 +47,7 @@ Output:
       "relationship_type": "brother_bond",
       "sentiment": "positive",
       "strength": 1.0,
-      "description": "桃园结义生死兄弟"
+      "description": "Sworn brothers through the Peach Garden Oath - a life-and-death bond of brotherhood"
     },
     {
       "source": "刘备",
@@ -55,7 +55,7 @@ Output:
       "relationship_type": "brother_bond",
       "sentiment": "positive",
       "strength": 1.0,
-      "description": "桃园结义生死兄弟"
+      "description": "Sworn brothers through the Peach Garden Oath - a life-and-death bond of brotherhood"
     },
     {
       "source": "关羽",
@@ -63,7 +63,7 @@ Output:
       "relationship_type": "brother_bond",
       "sentiment": "positive",
       "strength": 1.0,
-      "description": "桃园结义生死兄弟"
+      "description": "Sworn brothers through the Peach Garden Oath - a life-and-death bond of brotherhood"
     },
     {
       "source": "曹操",
@@ -71,7 +71,7 @@ Output:
       "relationship_type": "political_rival",
       "sentiment": "negative",
       "strength": 0.8,
-      "description": "曹操忌惮刘备三兄弟的力量"
+      "description": "Cao Cao fears and resents the growing power of Liu Bei and his sworn brothers"
     }
   ],
   "graph_json": {
@@ -104,7 +104,7 @@ Output:
       "relationship_type": "lover",
       "sentiment": "positive",
       "strength": 0.95,
-      "description": "心中欢喜，深情爱恋"
+      "description": "Deep romantic love and emotional connection - Baoyu's heart leaps with joy at seeing Daiyu"
     },
     {
       "source": "薛宝钗",
@@ -112,7 +112,7 @@ Output:
       "relationship_type": "rival",
       "sentiment": "negative",
       "strength": 0.7,
-      "description": "情敌关系，暗中竞争"
+      "description": "Romantic rivals competing for Baoyu's affection. Baochai is secretly displeased seeing Baoyu's attention on Daiyu."
     },
     {
       "source": "王夫人",
@@ -120,7 +120,7 @@ Output:
       "relationship_type": "favoritism",
       "sentiment": "positive",
       "strength": 0.8,
-      "description": "王夫人偏爱宝钗"
+      "description": "Lady Wang favors Baochai as the ideal match for Baoyu due to her propriety and family background"
     },
     {
       "source": "薛宝钗",
@@ -128,7 +128,7 @@ Output:
       "relationship_type": "love_interest",
       "sentiment": "complex",
       "strength": 0.75,
-      "description": "单方倾心，但宝玉心在黛玉"
+      "description": "Baochai harbors feelings for Baoyu, but he is emotionally devoted to Daiyu, creating a painful love triangle"
     }
   ],
   "graph_json": {
@@ -148,6 +148,8 @@ Output:
 }
 
 INSTRUCTIONS:
+- ALL descriptions and text MUST be written entirely in ENGLISH. Character names should remain in Chinese but all descriptions must be in English.
+- Provide DETAILED descriptions for each relationship (at least 2 sentences each).
 - Extract ALL named characters, even if mentioned briefly
 - Infer implicit relationships from context and cultural norms
 - Consider power dynamics (age, status, gender)

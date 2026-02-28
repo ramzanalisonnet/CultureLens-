@@ -26,12 +26,7 @@ class RelationshipGraphAgent:
     """
     
     def __init__(self, llm_client=None):
-        """
-        Initialize Relationship Graph Agent
-        
-        Args:
-            llm_client: LLM client (OpenAI compatible API)
-        """
+        """Initialize Relationship Graph Agent."""
         self.llm_client = llm_client
         self.vector_store = get_vector_store()
         self.config = get_agent_config("relationship_graph")
@@ -70,17 +65,7 @@ Output a JSON with:
         context: Optional[str] = None,
         existing_characters: Optional[List[str]] = None
     ) -> RelationshipGraph:
-        """
-        Generate relationship graph from text
-        
-        Args:
-            text: Text containing character interactions
-            context: Broader story context
-            existing_characters: Known characters to focus on
-        
-        Returns:
-            RelationshipGraph object
-        """
+        """Generate relationship graph from text."""
         # Step 1: Perception - extract initial character mentions
         detected_characters = extract_characters(text)
         
@@ -105,17 +90,7 @@ Output a JSON with:
         return graph_data
     
     def _retrieve_relationship_context(self, characters: List[str], text: str, n_results: int = 3) -> list:
-        """
-        Retrieve known relationships from vector store
-        
-        Args:
-            characters: List of character names
-            text: Text context
-            n_results: Number of results
-        
-        Returns:
-            List of relevant documents
-        """
+        """Retrieve known relationships from vector store."""
         try:
             # Search for character mentions
             query = f"{' '.join(characters[:3])} {text[:100]}"
@@ -150,18 +125,7 @@ Output a JSON with:
         characters: List[str],
         rag_context: str
     ) -> RelationshipGraph:
-        """
-        Generate relationship graph using LLM
-        
-        Args:
-            text: Text to analyze
-            context: Story context
-            characters: List of characters
-            rag_context: Retrieved relationship context
-        
-        Returns:
-            RelationshipGraph object
-        """
+        """Generate relationship graph using LLM."""
         # Build prompt
         # Use safer string replacement instead of .format() to avoid issues with JSON in template
         prompt = self.prompt_template.replace("{text}", text)
@@ -173,7 +137,7 @@ Output a JSON with:
         # Call LLM
         if self.llm_client:
             response = self._call_llm(prompt)
-            graph_data = self._parse_llm_response(response)
+            graph_data = self._parse_llm_response(response, characters, text)
         else:
             # Mock response for testing
             graph_data = self._generate_mock_graph(characters, text)
@@ -191,31 +155,35 @@ Output a JSON with:
                     {"role": "user", "content": prompt}
                 ],
                 temperature=self.config["temperature"],
-                max_tokens=self.config["max_tokens"]
+                max_tokens=self.config["max_tokens"],
+                timeout=90
             )
             return response.choices[0].message.content
         except Exception as e:
             print(f"LLM API error: {e}")
             return ""
     
-    def _parse_llm_response(self, response: str) -> Dict:
+    def _parse_llm_response(self, response: str, characters: List[str] = None, text: str = "") -> Dict:
         """Parse LLM response into structured data"""
+        if not response or not response.strip():
+            print("Warning: Empty LLM response, using mock fallback.")
+            return self._generate_mock_graph(characters or [], text)
+        
         # Try JSON parsing
         try:
             json_start = response.find("{")
             json_end = response.rfind("}") + 1
             if json_start != -1 and json_end > json_start:
                 json_str = response[json_start:json_end]
-                return json.loads(json_str)
-        except Exception as e:
-            print(f"JSON parsing error: {e}")
+                parsed = json.loads(json_str)
+                if isinstance(parsed, dict) and parsed.get("characters"):
+                    return parsed
+        except (json.JSONDecodeError, ValueError) as e:
+            print(f"JSON parsing error in relationship graph: {e}")
         
-        # Return empty structure
-        return {
-            "characters": [],
-            "relationships": [],
-            "graph_json": {"nodes": [], "links": []}
-        }
+        # Fallback to mock
+        print("Warning: Could not parse relationship response. Using mock fallback.")
+        return self._generate_mock_graph(characters or [], text)
     
     def _generate_mock_graph(self, characters: List[str], text: str) -> Dict:
         """Generate mock graph for testing"""
@@ -329,15 +297,7 @@ Output a JSON with:
         }
     
     def _create_relationship_graph(self, graph_data: Dict) -> RelationshipGraph:
-        """
-        Create RelationshipGraph object from data
-        
-        Args:
-            graph_data: Dictionary with graph data
-        
-        Returns:
-            RelationshipGraph object
-        """
+        """Create RelationshipGraph object from data."""
         # Parse relationships
         relationships = []
         for rel_data in graph_data.get("relationships", []):
@@ -364,13 +324,5 @@ Output a JSON with:
 
 
 def create_relationship_graph_agent(llm_client=None) -> RelationshipGraphAgent:
-    """
-    Factory function to create Relationship Graph Agent
-    
-    Args:
-        llm_client: Optional LLM client
-    
-    Returns:
-        RelationshipGraphAgent instance
-    """
+    """Factory function to create Relationship Graph Agent."""
     return RelationshipGraphAgent(llm_client=llm_client)

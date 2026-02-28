@@ -48,6 +48,8 @@ Output:
 }
 
 IMPORTANT:
+- ALL your analysis MUST be written entirely in ENGLISH. You may include original Chinese terms in parentheses for reference, but all explanations must be in English.
+- Provide DETAILED analysis. Each field should be at least 2-3 sentences. Be thorough and insightful.
 - Consider power dynamics and social hierarchy
 - Detect sarcasm, passive-aggression, or hidden criticism
 - Identify face-saving language
@@ -60,4 +62,4 @@ Text: {text}
 Speaker: {speaker}
 Context: {context}
 
-Provide your analysis in the structured format above, revealing the hidden layers of meaning.
+Provide your analysis in the structured format above, revealing the hidden layers of meaning. ALL text must be in English with detailed explanations.

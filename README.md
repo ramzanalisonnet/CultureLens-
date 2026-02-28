@@ -249,8 +249,8 @@ The vector store will automatically index new documents on startup.
 
 ## 🔮 Future Enhancements
 
-- [ ] Real-time collaborative annotation
-- [ ] Audio pronunciation guides
+- [x] Real-time collaborative annotation
+- [x] Audio pronunciation guides
 - [ ] Timeline visualization for historical events
 - [ ] Multi-user learning rooms
 - [ ] Mobile app (React Native)
