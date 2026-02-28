@@ -87,6 +87,7 @@ def verify_structure():
     required_dirs = [
         "backend",
         "backend/agents",
+        "backend/annotations",
         "backend/rag",
         "backend/schemas",
         "backend/utils",
@@ -101,9 +102,11 @@ def verify_structure():
         "backend/agents/cultural_decoder.py",
         "backend/agents/subtext_analyzer.py",
         "backend/agents/relationship_graph.py",
+        "backend/annotations/annotation_manager.py",
         "backend/rag/vector_store.py",
         "backend/rag/document_loader.py",
         "frontend/streamlit_app.py",
+        "frontend/annotation_page.py",
         "requirements.txt",
         "README.md"
     ]

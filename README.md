@@ -43,11 +43,14 @@ CultureLens helps international students bridge the cultural gap when reading Ch
 CultureLens/
 ├── backend/
 │   ├── main.py                 # FastAPI application
+│   ├── run_backend.py          # Backend server runner
 │   ├── agents/
 │   │   ├── cultural_decoder.py # Cultural explanation agent
 │   │   ├── subtext_analyzer.py # Subtext analysis agent
 │   │   ├── relationship_graph.py # Relationship extraction agent
 │   │   └── persona_config.py   # Agent configuration
+│   ├── annotations/
+│   │   └── annotation_manager.py # Collaborative annotation manager
 │   ├── rag/
 │   │   ├── vector_store.py     # ChromaDB vector store
 │   │   └── document_loader.py  # Literature corpus loader
@@ -60,11 +63,14 @@ CultureLens/
 │   └── utils/
 │       └── text_processing.py  # Text utilities
 ├── frontend/
-│   └── streamlit_app.py        # Streamlit UI
+│   ├── streamlit_app.py        # Streamlit UI
+│   ├── annotation_page.py      # Collaborative annotation page
+│   └── run_frontend.py         # Frontend runner
 ├── data/
 │   ├── literature_corpus/      # Sample texts (红楼梦, 三国演义, etc.)
 │   └── chroma_db/             # Vector database storage
 ├── requirements.txt
+├── run_app.py                  # Full application launcher
 └── README.md
 ```
 
@@ -105,10 +111,10 @@ LLM_MODEL=deepseek-chat
 
 ```bash
 cd backend
-python main.py
+python run_backend.py
 ```
 
-The API will be available at `http://localhost:8000`
+The API will be available at `http://localhost:8001`
 
 ### 4. Start Frontend UI
 
@@ -116,10 +122,16 @@ Open a new terminal:
 
 ```bash
 cd frontend
-streamlit run streamlit_app.py
+python run_frontend.py
 ```
 
 The UI will open in your browser at `http://localhost:8501`
+
+Alternatively, start everything at once:
+
+```bash
+python run_app.py
+```
 
 ---
 
@@ -161,24 +173,32 @@ Context: 宝钗看到黛玉和宝玉昨晚在一起聊到很晚
 
 ## 🔌 API Endpoints
 
-### `POST /analyze/text`
-Complete analysis (cultural + subtext + relationships)
+### Analysis
+- `POST /analyze/text` — Complete analysis (cultural + subtext + relationships)
+- `POST /analyze/cultural` — Cultural decoding only
+- `POST /analyze/subtext` — Subtext analysis only
+- `POST /analyze/relationships` — Relationship graph only
 
-### `POST /analyze/cultural`
-Cultural decoding only
+### Audio
+- `GET /audio/pronounce` — Chinese text-to-speech pronunciation
+- `GET /audio/voices` — List available TTS voices
 
-### `POST /analyze/subtext`
-Subtext analysis only
+### Collaborative Annotation
+- `POST /annotations/sessions` — Create annotation session
+- `GET /annotations/sessions` — List all sessions
+- `GET /annotations/sessions/{id}` — Get session annotations
+- `POST /annotations/sessions/{id}/annotate` — Add annotation
+- `PUT /annotations/sessions/{id}/{ann_id}` — Update annotation
+- `DELETE /annotations/sessions/{id}/{ann_id}` — Delete annotation
+- `WS /ws/annotations/{id}` — Real-time annotation sync
 
-### `POST /analyze/relationships`
-Relationship graph only
-
-### `GET /health`
-Health check
+### Utility
+- `GET /health` — Health check
+- `GET /stats` — System statistics
 
 ### Example Request:
 ```bash
-curl -X POST "http://localhost:8000/analyze/text" \
+curl -X POST "http://localhost:8001/analyze/text" \
   -H "Content-Type: application/json" \
   -d '{
     "text": "指鹿为马",
@@ -222,7 +242,7 @@ The system automatically adapts explanations to your proficiency level:
 
 ### Running Tests
 ```bash
-pytest backend/tests/
+python test_system.py
 ```
 
 ### Code Formatting

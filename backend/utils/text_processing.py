@@ -22,15 +22,16 @@ def extract_characters(text: str) -> List[str]:
     characters = []
     
     # Common patterns for character names
-    # Pattern 1: 2-3 character names before action verbs
-    pattern1 = r'([^，。！？]{2,3})[曰说道见听想笑哭走来去]'
+    # Pattern 1: 2-3 CJK character names before action verbs
+    pattern1 = r'([\u4e00-\u9fff]{2,3})[曰说道见听想笑哭走来去]'
     matches1 = re.findall(pattern1, text)
     characters.extend(matches1)
     
-    # Pattern 2: Names with common surnames
-    common_surnames = ['贾', '林', '薛', '王', '刘', '关', '张', '赵', '孙', '周']
+    # Pattern 2: Names with common surnames (surname + 1-2 CJK chars)
+    common_surnames = ['贾', '林', '薛', '王', '刘', '关', '张', '赵', '孙', '周',
+                       '诸葛', '司马', '欧阳']
     for surname in common_surnames:
-        pattern = f'{surname}[^，。！？]{1,2}'
+        pattern = f'{surname}[\u4e00-\u9fff]{{1,2}}'
         matches = re.findall(pattern, text)
         characters.extend(matches)
     

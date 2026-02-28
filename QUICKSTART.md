@@ -51,7 +51,7 @@ python run_app.py
 ```
 
 This will:
-- Start the backend API server on port 8000
+- Start the backend API server on port 8001
 - Start the Streamlit UI on port 8501
 - Open your browser automatically
 
@@ -93,15 +93,15 @@ Once both servers are running:
 
 ## API Access
 
-The backend API is also available at: http://localhost:8000
+The backend API is also available at: http://localhost:8001
 
-- **API Documentation**: http://localhost:8000/docs
-- **Health Check**: http://localhost:8000/health
+- **API Documentation**: http://localhost:8001/docs
+- **Health Check**: http://localhost:8001/health
 
 ### Example API Call:
 
 ```bash
-curl -X POST "http://localhost:8000/analyze/text" \
+curl -X POST "http://localhost:8001/analyze/text" \
   -H "Content-Type: application/json" \
   -d '{
     "text": "指鹿为马",
@@ -113,14 +113,14 @@ curl -X POST "http://localhost:8000/analyze/text" \
 ## Troubleshooting
 
 ### Backend won't start
-- Check if port 8000 is already in use
+- Check if port 8001 is already in use
 - Make sure all dependencies are installed: `pip install -r requirements.txt`
 - Check for Python version: Requires Python 3.10+
 
 ### Frontend can't connect to backend
-- Ensure backend is running on http://localhost:8000
+- Ensure backend is running on http://localhost:8001
 - Check the backend terminal for any error messages
-- Try accessing http://localhost:8000/health in your browser
+- Try accessing http://localhost:8001/health in your browser
 
 ### "No API key found" warning
 - This is normal if you want to test in mock mode
@@ -140,7 +140,7 @@ curl -X POST "http://localhost:8000/analyze/text" \
 ## What's Next?
 
 - 📚 Read the full [README.md](README.md) for detailed documentation
-- 🔧 Explore the [API documentation](http://localhost:8000/docs)
+- 🔧 Explore the [API documentation](http://localhost:8001/docs)
 - 💡 Add your own literature corpus in `data/literature_corpus/`
 - 🎨 Customize the UI in `frontend/streamlit_app.py`
 

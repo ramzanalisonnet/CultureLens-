@@ -590,8 +590,8 @@ def main():
         elif analyze_subtext:
             with st.spinner("💭 Analyzing subtext..."):
                 response = call_api("/analyze/subtext", {
-                    "text": text,
-                    "context": context,
+                    "text": text.strip(),
+                    "context": context.strip() if context and context.strip() else None,
                     "hsk_level": hsk_level
                 })
                 
@@ -602,8 +602,8 @@ def main():
         elif analyze_relationships:
             with st.spinner("🕸️ Generating relationship graph..."):
                 response = call_api("/analyze/relationships", {
-                    "text": text,
-                    "context": context
+                    "text": text.strip(),
+                    "context": context.strip() if context and context.strip() else None
                 })
                 
                 if response:
