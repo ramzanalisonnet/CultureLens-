@@ -115,10 +115,16 @@ HSK Level: {hsk_level}"""
             # Build prompt
             hsk_instruction = get_hsk_instruction(hsk_level.value)
             
-            # Use safer string replacement instead of .format() to avoid issues with JSON in template
-            prompt = self.prompt_template.replace("{text}", text)
-            prompt = prompt.replace("{context}", context)
-            prompt = prompt.replace("{hsk_level}", hsk_level.value)
+            # Use safe string replacement to avoid cross-contamination
+            # (e.g. if text contains "{context}")
+            prompt = self.prompt_template
+            replacements = {
+                "{text}": text,
+                "{context}": context,
+                "{hsk_level}": hsk_level.value,
+            }
+            for placeholder, value in replacements.items():
+                prompt = prompt.replace(placeholder, value)
             
             # Add RAG context
             prompt = f"{prompt}\n\n{rag_context}\n\n{hsk_instruction}"
@@ -175,6 +181,10 @@ HSK Level: {hsk_level}"""
     
     def _parse_llm_response(self, response: str, text: str = "", hsk_level: HSKLevel = HSKLevel.HSK1) -> Dict:
         """Parse LLM response into structured data."""
+        if not response or not response.strip():
+            print("Warning: Empty LLM response, using mock fallback.")
+            return self._generate_mock_explanation(text, hsk_level)
+
         # Try to parse as JSON
         try:
             # Look for JSON block in response

@@ -16,7 +16,7 @@ class VectorStore:
     Uses ChromaDB for vector storage and retrieval
     """
     
-    def __init__(self, collection_name: str = "culturelens_literature", persist_directory: str = None):
+    def __init__(self, collection_name: str = "culturelens_literature", persist_directory: Optional[str] = None):
         """Initialize vector store."""
         if persist_directory is None:
             # Default to data/chroma_db
@@ -30,7 +30,7 @@ class VectorStore:
         
         try:
             self.client = chromadb.PersistentClient(path=str(persist_path))
-        except (TypeError, Exception):
+        except TypeError:
             # Fallback to ephemeral client if PersistentClient not available
             self.client = chromadb.Client()
             print("Warning: Using ephemeral ChromaDB client (data won't persist)")
@@ -71,9 +71,9 @@ class VectorStore:
             texts.append(doc.page_content)
             metadatas.append(doc.metadata)
         
-        # Add to collection
+        # Add to collection (upsert to handle restarts gracefully)
         try:
-            self.collection.add(
+            self.collection.upsert(
                 ids=ids,
                 documents=texts,
                 metadatas=metadatas
@@ -87,7 +87,7 @@ class VectorStore:
         # Use hash of content + source
         source = metadata.get("source", "unknown")
         chunk_id = metadata.get("chunk_id", "0")
-        id_string = f"{source}_{chunk_id}_{content[:50]}"
+        id_string = f"{source}_{chunk_id}_{content}"
         return hashlib.md5(id_string.encode()).hexdigest()
     
     def search(self, query: str, n_results: int = 5, filter_metadata: Optional[Dict] = None) -> List[Dict]:

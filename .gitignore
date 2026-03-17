@@ -61,9 +61,7 @@ htmlcov/
 .ipynb_checkpoints
 
 # Distribution / packaging
-*.egg-info/
-dist/
-build/
+# (covered above)
 
 # Temporary files
 *.tmp

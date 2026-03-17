@@ -6,7 +6,6 @@ Automates the setup process for CultureLens
 
 import subprocess
 import sys
-import os
 from pathlib import Path
 
 def print_header(text):
@@ -33,10 +32,13 @@ def install_dependencies():
     """Install required packages"""
     print_header("Installing Dependencies")
     
+    project_root = Path(__file__).resolve().parent
+    req_file = project_root / "requirements.txt"
+    
     try:
         print("Installing packages from requirements.txt...")
         subprocess.check_call([
-            sys.executable, "-m", "pip", "install", "-r", "requirements.txt"
+            sys.executable, "-m", "pip", "install", "-r", str(req_file)
         ])
         print("✅ All dependencies installed successfully")
         return True
@@ -84,6 +86,8 @@ def verify_structure():
     """Verify project structure"""
     print_header("Verifying Project Structure")
     
+    project_root = Path(__file__).resolve().parent
+    
     required_dirs = [
         "backend",
         "backend/agents",
@@ -102,6 +106,8 @@ def verify_structure():
         "backend/agents/cultural_decoder.py",
         "backend/agents/subtext_analyzer.py",
         "backend/agents/relationship_graph.py",
+        "backend/agents/timeline_generator.py",
+        "backend/agents/poetry_analyzer.py",
         "backend/annotations/annotation_manager.py",
         "backend/rag/vector_store.py",
         "backend/rag/document_loader.py",
@@ -115,13 +121,13 @@ def verify_structure():
     
     # Check directories
     for dir_path in required_dirs:
-        if not Path(dir_path).exists():
+        if not (project_root / dir_path).exists():
             print(f"❌ Missing directory: {dir_path}")
             all_good = False
     
     # Check files
     for file_path in required_files:
-        if not Path(file_path).exists():
+        if not (project_root / file_path).exists():
             print(f"❌ Missing file: {file_path}")
             all_good = False
     

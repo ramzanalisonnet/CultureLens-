@@ -4,7 +4,6 @@ Supports sessions, CRUD, and real-time broadcast via WebSocket connections.
 """
 
 import uuid
-import json
 import asyncio
 from datetime import datetime, timezone
 from typing import Dict, List, Optional, Set
@@ -56,19 +55,21 @@ class AnnotationManager:
             self._connections[session_id] = set()
         return session
 
-    def get_session(self, session_id: str) -> Optional[dict]:
-        return self._sessions.get(session_id)
+    async def get_session(self, session_id: str) -> Optional[dict]:
+        async with self._lock:
+            return self._sessions.get(session_id)
 
-    def list_sessions(self) -> List[dict]:
-        result = []
-        for sid, sess in self._sessions.items():
-            result.append(
-                {
-                    **sess,
-                    "annotation_count": len(self._annotations.get(sid, [])),
-                }
-            )
-        return result
+    async def list_sessions(self) -> List[dict]:
+        async with self._lock:
+            result = []
+            for sid, sess in self._sessions.items():
+                result.append(
+                    {
+                        **sess,
+                        "annotation_count": len(self._annotations.get(sid, [])),
+                    }
+                )
+            return result
 
     # ── Annotation CRUD ──────────────────────────────────────────────────
 
@@ -117,37 +118,44 @@ class AnnotationManager:
     async def update_annotation(
         self, session_id: str, annotation_id: str, note: str
     ) -> Optional[dict]:
+        updated = None
         async with self._lock:
             for ann in self._annotations.get(session_id, []):
                 if ann["id"] == annotation_id:
                     ann["note"] = note
-                    await self._broadcast(
-                        session_id,
-                        {"type": "annotation_updated", "annotation": ann},
-                    )
-                    return ann
-        return None
+                    updated = dict(ann)
+                    break
+        if updated:
+            await self._broadcast(
+                session_id,
+                {"type": "annotation_updated", "annotation": updated},
+            )
+        return updated
 
     async def delete_annotation(
         self, session_id: str, annotation_id: str
     ) -> bool:
+        deleted = False
         async with self._lock:
             annots = self._annotations.get(session_id, [])
             for i, ann in enumerate(annots):
                 if ann["id"] == annotation_id:
                     annots.pop(i)
-                    await self._broadcast(
-                        session_id,
-                        {
-                            "type": "annotation_deleted",
-                            "annotation_id": annotation_id,
-                        },
-                    )
-                    return True
-        return False
+                    deleted = True
+                    break
+        if deleted:
+            await self._broadcast(
+                session_id,
+                {
+                    "type": "annotation_deleted",
+                    "annotation_id": annotation_id,
+                },
+            )
+        return deleted
 
-    def get_annotations(self, session_id: str) -> List[dict]:
-        return list(self._annotations.get(session_id, []))
+    async def get_annotations(self, session_id: str) -> List[dict]:
+        async with self._lock:
+            return list(self._annotations.get(session_id, []))
 
     # ── WebSocket connection management ──────────────────────────────────
 
@@ -158,7 +166,7 @@ class AnnotationManager:
                 self._connections[session_id] = set()
             self._connections[session_id].add(ws)
         # immediately send current state
-        annots = self.get_annotations(session_id)
+        annots = await self.get_annotations(session_id)
         await ws.send_json({"type": "sync", "annotations": annots})
 
     async def disconnect(self, session_id: str, ws: WebSocket):

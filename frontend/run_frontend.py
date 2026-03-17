@@ -4,16 +4,19 @@ CultureLens Frontend Runner
 Starts the Streamlit frontend application
 """
 
-import os
 import sys
 from pathlib import Path
 
 # Load environment variables from project root
-from dotenv import load_dotenv
+try:
+    from dotenv import load_dotenv
+except ImportError:
+    load_dotenv = None
 frontend_dir = Path(__file__).parent
 project_root = frontend_dir.parent
 env_path = project_root / ".env"
-load_dotenv(dotenv_path=env_path)
+if load_dotenv:
+    load_dotenv(dotenv_path=env_path)
 
 if __name__ == "__main__":
     import subprocess

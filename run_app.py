@@ -8,7 +8,6 @@ import subprocess
 import sys
 import time
 from pathlib import Path
-import os
 
 def main():
     print("=" * 60)
@@ -37,9 +36,19 @@ def main():
         cwd=str(backend_script.parent)
     )
     
-    # Wait for backend to start
-    print("\n⏳ Waiting for backend to initialize (10 seconds)...")
-    time.sleep(10)
+    # Wait for backend to start (poll health endpoint)
+    import requests as _req
+    print("\n⏳ Waiting for backend to initialize...")
+    for _i in range(30):
+        time.sleep(1)
+        try:
+            if _req.get("http://localhost:8001/health", timeout=2).status_code == 200:
+                print("   ✅ Backend is ready!")
+                break
+        except Exception:
+            pass
+    else:
+        print("   ⚠️  Backend may still be starting – continuing anyway")
     
     print("\n🎨 Starting frontend UI...")
     print("   (Your browser will open automatically)")
@@ -68,6 +77,12 @@ def main():
         print("\n\n🛑 Stopping CultureLens...")
         backend_process.terminate()
         frontend_process.terminate()
+        # Wait for processes to exit (with timeout and force-kill fallback)
+        for proc in [backend_process, frontend_process]:
+            try:
+                proc.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                proc.kill()
         print("✅ Shutdown complete")
 
 if __name__ == "__main__":

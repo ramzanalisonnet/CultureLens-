@@ -13,10 +13,13 @@ backend_dir = Path(__file__).parent
 sys.path.insert(0, str(backend_dir))
 
 # Load environment variables from project root
-from dotenv import load_dotenv
-project_root = backend_dir.parent
-env_path = project_root / ".env"
-load_dotenv(dotenv_path=env_path)
+try:
+    from dotenv import load_dotenv
+    project_root = backend_dir.parent
+    env_path = project_root / ".env"
+    load_dotenv(dotenv_path=env_path)
+except ImportError:
+    pass
 
 if __name__ == "__main__":
     import uvicorn

@@ -3,7 +3,7 @@ API Models and Schemas for CultureLens
 Defines request/response models for all endpoints
 """
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 from typing import List, Optional, Dict
 from enum import Enum
 
@@ -71,11 +71,76 @@ class RelationshipGraph(BaseModel):
     graph_json: Dict = Field(..., description="D3.js compatible graph structure")
 
 
+class TimelineEvent(BaseModel):
+    """A single historical event on the timeline"""
+    year: str = Field(..., description="Year or period string (e.g., '210 BCE', 'Late Eastern Han')")
+    year_numeric: int = Field(..., description="Numeric year for ordering (negative = BCE)")
+    title: str = Field(..., description="Short event title")
+    description: str = Field(..., description="Event description adapted to HSK level")
+    category: str = Field("event", description="Category: origin, context, consequence, related")
+    significance: str = Field("medium", description="Significance level: high, medium, low")
+    source: Optional[str] = Field(None, description="Literary or historical source")
+
+
+class TimelineResponse(BaseModel):
+    """Timeline visualization data"""
+    title: str = Field(..., description="Timeline title")
+    dynasty: Optional[str] = Field(None, description="Primary dynasty/period")
+    events: List[TimelineEvent] = Field(..., description="Ordered list of timeline events")
+    time_span: Optional[str] = Field(None, description="Human-readable time span")
+
+
+# ─── Classical Poetry Models ─────────────────────────────────────────────────
+
+class PoetryLine(BaseModel):
+    """A single line of poetry with analysis"""
+    original: str = Field(..., description="Original Chinese text of the line")
+    pinyin: str = Field(..., description="Pinyin romanization")
+    translation: str = Field(..., description="English translation")
+    tonal_pattern: Optional[str] = Field(None, description="Tonal pattern (平仄)")
+    notes: Optional[str] = Field(None, description="Annotations for literary devices, allusions, etc.")
+
+
+class PoetryAnalysisRequest(BaseModel):
+    """Request for classical poetry analysis"""
+    text: str = Field(..., description="Full poem text (classical Chinese)")
+    title: Optional[str] = Field(None, description="Poem title (if known)")
+    author: Optional[str] = Field(None, description="Poet name (if known)")
+    hsk_level: HSKLevel = Field(HSKLevel.HSK3, description="User's HSK proficiency level")
+
+    model_config = {
+        "json_schema_extra": {
+            "examples": [{
+                "text": "白日依山尽，黄河入海流。欲穷千里目，更上一层楼。",
+                "title": "登鹳雀楼",
+                "author": "王之涣",
+                "hsk_level": "HSK4"
+            }]
+        }
+    }
+
+
+class PoetryAnalysis(BaseModel):
+    """Complete poetry analysis response"""
+    title: str = Field(..., description="Poem title")
+    author: str = Field(..., description="Poet name")
+    dynasty: str = Field(..., description="Dynasty/period")
+    form: str = Field(..., description="Poetry form (e.g., 五言绝句, 七言律诗, 词)")
+    lines: List[PoetryLine] = Field(..., description="Line-by-line analysis")
+    rhyme_scheme: Optional[str] = Field(None, description="Rhyme scheme description")
+    literary_devices: List[str] = Field(default_factory=list, description="Literary devices used (parallelism, allusion, etc.)")
+    theme: str = Field(..., description="Central theme / emotional core")
+    cultural_context: str = Field(..., description="Historical and cultural context of the poem")
+    appreciation: str = Field(..., description="Overall appreciation / why this poem is significant")
+    related_poems: Optional[List[str]] = Field(None, description="Related poems for further study")
+
+
 class AnalysisResponse(BaseModel):
     """Combined analysis response"""
     cultural_explanation: Optional[CulturalExplanation] = None
     subtext_analysis: Optional[SubtextAnalysis] = None
     relationship_graph: Optional[RelationshipGraph] = None
+    timeline: Optional[TimelineResponse] = None
     hsk_level: HSKLevel
     processing_time_ms: float
 
@@ -113,7 +178,13 @@ class AnnotationCreate(BaseModel):
     end_offset: int = Field(..., ge=0, description="End character offset of selected span")
     selected_text: str = Field(..., description="The highlighted text span")
     note: str = Field(..., description="The annotation note / comment")
-    color: str = Field("#ffeb3b", description="Highlight color hex code")
+    color: str = Field("#ffeb3b", description="Highlight color hex code", pattern=r"^#[0-9a-fA-F]{6}$")
+
+    @model_validator(mode="after")
+    def validate_offsets(self):
+        if self.end_offset <= self.start_offset:
+            raise ValueError("end_offset must be greater than start_offset")
+        return self
 
 
 class Annotation(BaseModel):

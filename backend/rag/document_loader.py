@@ -3,8 +3,7 @@ Document Loader for CultureLens RAG System
 Loads and processes Chinese classical literature documents
 """
 
-import os
-from typing import List, Dict
+from typing import List, Dict, Optional
 from pathlib import Path
 import json
 
@@ -97,6 +96,8 @@ class LiteratureDocumentLoader:
         # Handle different JSON structures
         if isinstance(data, list):
             for i, item in enumerate(data):
+                if not isinstance(item, dict):
+                    continue
                 doc = self._create_doc_from_dict(item, file_path, i)
                 if doc:
                     documents.append(doc)
@@ -107,7 +108,7 @@ class LiteratureDocumentLoader:
         
         return documents
     
-    def _create_doc_from_dict(self, data: Dict, file_path: Path, idx: int) -> Document:
+    def _create_doc_from_dict(self, data: Dict, file_path: Path, idx: int) -> Optional[Document]:
         """Create document from dictionary"""
         # Extract content field (flexible key names)
         content = data.get("content") or data.get("text") or data.get("passage") or ""
@@ -123,7 +124,7 @@ class LiteratureDocumentLoader:
         }
         
         # Add additional metadata fields
-        for key in ["title", "author", "dynasty", "chapter", "character", "idiom", "historical_period"]:
+        for key in ["title", "author", "dynasty", "chapter", "character", "idiom", "historical_period", "themes"]:
             if key in data:
                 metadata[key] = str(data[key])
         
@@ -158,14 +159,15 @@ class LiteratureDocumentLoader:
                 for punct in ["。", "！", "？", "\n\n", "\n"]:
                     punct_pos = text.rfind(punct, start, end)
                     if punct_pos != -1:
-                        end = punct_pos + 1
+                        end = punct_pos + len(punct)
                         break
             
             chunk = text[start:end].strip()
             if chunk:
                 chunks.append(chunk)
             
-            start = end - overlap
+            # Guarantee forward progress to prevent infinite loop
+            start = max(end - overlap, start + 1)
         
         return chunks
     

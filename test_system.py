@@ -60,6 +60,7 @@ def test_agents():
     
     try:
         from agents import create_cultural_decoder, create_subtext_analyzer, create_relationship_graph_agent
+        from agents import create_timeline_generator, create_poetry_analyzer
         
         decoder = create_cultural_decoder()
         print("  ✅ Cultural Decoder created")
@@ -69,6 +70,12 @@ def test_agents():
         
         graph_agent = create_relationship_graph_agent()
         print("  ✅ Relationship Graph Agent created")
+        
+        tl_agent = create_timeline_generator()
+        print("  ✅ Timeline Generator created")
+        
+        poetry_agent = create_poetry_analyzer()
+        print("  ✅ Poetry Analyzer created")
         
         return True
     except Exception as e:

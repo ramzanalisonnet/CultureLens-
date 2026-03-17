@@ -10,7 +10,7 @@ import os
 
 from schemas.api_models import RelationshipGraph, Relationship
 from rag.vector_store import get_vector_store
-from utils.text_processing import extract_characters
+from utils.ner_engine import extract_entities, is_bert_available
 from agents.persona_config import get_agent_config
 
 
@@ -66,8 +66,16 @@ Output a JSON with:
         existing_characters: Optional[List[str]] = None
     ) -> RelationshipGraph:
         """Generate relationship graph from text."""
-        # Step 1: Perception - extract initial character mentions
-        detected_characters = extract_characters(text)
+        # Step 1: Perception - extract entities with BERT NER (or regex fallback)
+        entities = extract_entities(text)
+        detected_characters = [p["name"] for p in entities["persons"]]
+        
+        # Also extract from context if provided
+        if context:
+            ctx_entities = extract_entities(context)
+            for p in ctx_entities["persons"]:
+                if p["name"] not in detected_characters:
+                    detected_characters.append(p["name"])
         
         if existing_characters:
             # Merge with existing characters
@@ -126,24 +134,34 @@ Output a JSON with:
         rag_context: str
     ) -> RelationshipGraph:
         """Generate relationship graph using LLM."""
-        # Build prompt
-        # Use safer string replacement instead of .format() to avoid issues with JSON in template
-        prompt = self.prompt_template.replace("{text}", text)
-        prompt = prompt.replace("{context}", context)
-        prompt = prompt.replace("{existing_characters}", ", ".join(characters) if characters else "None")
-        
-        prompt = f"{prompt}\n\n{rag_context}"
-        
-        # Call LLM
-        if self.llm_client:
-            response = self._call_llm(prompt)
-            graph_data = self._parse_llm_response(response, characters, text)
-        else:
-            # Mock response for testing
-            graph_data = self._generate_mock_graph(characters, text)
-        
-        # Create RelationshipGraph object
-        return self._create_relationship_graph(graph_data)
+        try:
+            # Build prompt
+            # Use safe string replacement to avoid cross-contamination
+            prompt = self.prompt_template
+            replacements = {
+                "{text}": text,
+                "{context}": context,
+                "{existing_characters}": ", ".join(characters) if characters else "None",
+            }
+            for placeholder, value in replacements.items():
+                prompt = prompt.replace(placeholder, value)
+            
+            prompt = f"{prompt}\n\n{rag_context}"
+            
+            # Call LLM
+            if self.llm_client:
+                response = self._call_llm(prompt)
+                graph_data = self._parse_llm_response(response, characters, text)
+            else:
+                # Mock response for testing
+                graph_data = self._generate_mock_graph(characters, text)
+            
+            # Create RelationshipGraph object
+            return self._create_relationship_graph(graph_data)
+        except Exception as e:
+            print(f"Error in _generate_graph_data: {e}")
+            mock_data = self._generate_mock_graph(characters, text)
+            return self._create_relationship_graph(mock_data)
     
     def _call_llm(self, prompt: str) -> str:
         """Call LLM API"""

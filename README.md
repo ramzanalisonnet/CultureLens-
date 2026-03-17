@@ -6,6 +6,10 @@ CultureLens helps international students bridge the cultural gap when reading Ch
 - 📚 **Cultural Decoding** - Understanding symbolism, historical context, and cross-cultural analogies
 - 💭 **Subtext Analysis** - Revealing hidden meanings and emotional undertones
 - 🕸️ **Relationship Mapping** - Visualizing character dynamics and social networks
+- 📜 **Timeline Visualization** - Mapping historical events and dynasties
+- 🎵 **Classical Poetry Analysis** - Analyzing 诗词 structure, rhyme, and imagery
+- 🔊 **Audio Pronunciation** - Text-to-speech for Chinese passages
+- 📝 **Collaborative Annotation** - Real-time shared annotations with WebSocket sync
 
 ---
 
@@ -25,12 +29,33 @@ CultureLens helps international students bridge the cultural gap when reading Ch
 - Cultural reasons for indirect communication
 
 ### 3. Relationship Graph Generator
-- Named Entity Recognition (NER) for character extraction
+- Named Entity Recognition (NER) via BERT/RoBERTa Chinese model (with regex fallback)
 - Relationship type classification (friend, enemy, lover, alliance, etc.)
 - Sentiment analysis (positive, negative, neutral, complex)
 - Interactive D3.js force-directed graph visualization
 
-### 4. Personalized Learning
+### 4. Timeline Generator
+- Historical event extraction from classical texts
+- Dynasty and era mapping
+- Chronological visualization of narrative events
+
+### 5. Classical Poetry Analyzer (诗词)
+- Poem structure and form identification (律诗, 绝句, 词, etc.)
+- Rhyme scheme and tonal pattern analysis
+- Imagery and symbolism interpretation
+- Historical and biographical context
+
+### 6. Audio Pronunciation
+- Text-to-speech for Chinese classical passages
+- Multiple voice options via Edge TTS
+- Inline playback in the UI
+
+### 7. Collaborative Annotation
+- Create shared annotation sessions
+- Real-time sync via WebSocket
+- Add, edit, and delete annotations collaboratively
+
+### 8. Personalized Learning
 - Adapts explanations to your HSK level (HSK1-HSK6)
 - Warm, encouraging teaching persona
 - RAG-enhanced with classical literature knowledge base
@@ -48,6 +73,8 @@ CultureLens/
 │   │   ├── cultural_decoder.py # Cultural explanation agent
 │   │   ├── subtext_analyzer.py # Subtext analysis agent
 │   │   ├── relationship_graph.py # Relationship extraction agent
+│   │   ├── timeline_generator.py # Historical timeline agent
+│   │   ├── poetry_analyzer.py  # Classical poetry analysis agent
 │   │   └── persona_config.py   # Agent configuration
 │   ├── annotations/
 │   │   └── annotation_manager.py # Collaborative annotation manager
@@ -80,7 +107,7 @@ CultureLens/
 
 ### Prerequisites
 - Python 3.10+
-- OpenAI API key OR DeepSeek API key
+- An LLM API key (optional — mock mode works without one)
 
 ### 1. Clone & Install
 
@@ -89,49 +116,82 @@ cd CultureLens
 pip install -r requirements.txt
 ```
 
-### 2. Configure API Keys
+Or use the interactive setup wizard:
 
-Create a `.env` file in the project root:
+```bash
+python setup.py
+```
 
+This checks prerequisites, installs dependencies, creates your `.env` file, and optionally runs the test suite.
+
+### 2. Configure Environment
+
+Copy the example config and edit it:
+
+```bash
+cp .env.example .env
+```
+
+Then choose one of these options in your `.env`:
+
+**Option 1: OpenAI**
 ```env
-# Option 1: OpenAI
+MODE=production
 OPENAI_API_KEY=sk-your-openai-key-here
 LLM_MODEL=gpt-4
+```
 
-# Option 2: DeepSeek (OpenAI-compatible)
+**Option 2: DeepSeek**
+```env
+MODE=production
 DEEPSEEK_API_KEY=your-deepseek-key-here
 DEEPSEEK_API_BASE=https://api.deepseek.com/v1
 LLM_MODEL=deepseek-chat
-
-# Option 3: Run in Mock Mode (no API key required for testing)
-# Just leave the keys blank - the system will use mock responses
 ```
 
-### 3. Start Backend Server
+**Option 3: Any OpenAI-compatible API** (OpenRouter, local models, etc.)
+```env
+MODE=production
+OPENAI_API_KEY=your-api-key
+OPENAI_API_BASE=https://your-provider.com/v1
+LLM_MODEL=your-model-name
+```
 
+**Option 4: Mock Mode** (no API key required)
+```env
+MODE=mock
+```
+Perfect for testing the UI and system flow without incurring API costs.
+
+### 3. Start the Application
+
+The easiest way — start everything at once:
+
+```bash
+python run_app.py
+```
+
+This launches the backend (port 8001) and frontend (port 8501) together.
+
+Or start them separately:
+
+**Terminal 1 — Backend:**
 ```bash
 cd backend
 python run_backend.py
 ```
 
-The API will be available at `http://localhost:8001`
-
-### 4. Start Frontend UI
-
-Open a new terminal:
-
+**Terminal 2 — Frontend:**
 ```bash
 cd frontend
 python run_frontend.py
 ```
 
-The UI will open in your browser at `http://localhost:8501`
+### 4. Open the UI
 
-Alternatively, start everything at once:
-
-```bash
-python run_app.py
-```
+- **Frontend**: http://localhost:8501
+- **API Docs**: http://localhost:8001/docs
+- **Health Check**: http://localhost:8001/health
 
 ---
 
@@ -174,10 +234,12 @@ Context: 宝钗看到黛玉和宝玉昨晚在一起聊到很晚
 ## 🔌 API Endpoints
 
 ### Analysis
-- `POST /analyze/text` — Complete analysis (cultural + subtext + relationships)
+- `POST /analyze/text` — Complete analysis (cultural + subtext + relationships + timeline)
 - `POST /analyze/cultural` — Cultural decoding only
 - `POST /analyze/subtext` — Subtext analysis only
 - `POST /analyze/relationships` — Relationship graph only
+- `POST /analyze/timeline` — Historical timeline generation
+- `POST /analyze/poetry` — Classical poetry analysis (诗词)
 
 ### Audio
 - `GET /audio/pronounce` — Chinese text-to-speech pronunciation
@@ -219,10 +281,12 @@ curl -X POST "http://localhost:8001/analyze/text" \
 
 ### Tech Stack
 - **Backend**: FastAPI, Python 3.10+
-- **AI/ML**: LangChain, OpenAI/DeepSeek API
+- **AI/ML**: OpenAI SDK (compatible with OpenAI, DeepSeek, OpenRouter, and any OpenAI-compatible API)
 - **Vector DB**: ChromaDB
 - **Frontend**: Streamlit, D3.js
-- **NLP**: Regex-based NER (upgradeable to transformer models)
+- **Audio**: Edge TTS (text-to-speech)
+- **Real-time**: WebSocket (collaborative annotations)
+- **NLP**: BERT/RoBERTa Chinese NER via Hugging Face Transformers (regex fallback)
 
 ---
 
@@ -271,11 +335,11 @@ The vector store will automatically index new documents on startup.
 
 - [x] Real-time collaborative annotation
 - [x] Audio pronunciation guides
-- [ ] Timeline visualization for historical events
+- [x] Timeline visualization for historical events
 - [ ] Multi-user learning rooms
 - [ ] Mobile app (React Native)
-- [ ] Advanced NER with BERT/RoBERTa Chinese models
-- [ ] Support for classical poetry (诗词)
+- [x] Advanced NER with BERT/RoBERTa Chinese models
+- [x] Support for classical poetry (诗词)
 - [ ] PDF/EPUB document upload
 
 ---
@@ -289,7 +353,8 @@ MIT License - Feel free to use for educational purposes
 ## 🙏 Acknowledgments
 
 - Classical Chinese literature corpus inspired by 红楼梦, 三国演义, 史记
-- Built with OpenAI GPT-4 / DeepSeek-V3
+- Built with OpenAI GPT-4 / DeepSeek / OpenRouter
+- Audio powered by Microsoft Edge TTS
 - UI inspired by traditional Chinese aesthetics
 
 ---
@@ -297,8 +362,8 @@ MIT License - Feel free to use for educational purposes
 ## 📧 Contact
 
 For questions or collaboration:
-- GitHub Issues: [Create an issue](https://github.com/yourusername/CultureLens/issues)
-- Email: your.email@example.com
+- GitHub Issues: [Create an issue](https://github.com/ramzanalisonnet/CultureLens/issues)
+- Email: ramzanalisonnet@gmail.com
 
 ---
 

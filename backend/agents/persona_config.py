@@ -83,7 +83,18 @@ HSK_ADAPTATION = {
 AGENT_TEMPERATURES = {
     "cultural_decoder": 0.7,  # Balanced - creative but accurate
     "subtext_analyzer": 0.8,  # More creative - interpreting implications
-    "relationship_graph": 0.3  # Low - factual extraction
+    "relationship_graph": 0.3,  # Low - factual extraction
+    "timeline_generator": 0.5,  # Moderate - factual but engaging
+    "poetry_analyzer": 0.5  # Moderate - accurate pinyin/tones but creative appreciation
+}
+
+# Max token limits per agent (poetry needs more for line-by-line analysis)
+AGENT_MAX_TOKENS = {
+    "cultural_decoder": 2000,
+    "subtext_analyzer": 2000,
+    "relationship_graph": 2000,
+    "timeline_generator": 2000,
+    "poetry_analyzer": 3000,
 }
 
 
@@ -93,7 +104,11 @@ SYSTEM_PROMPTS = {
     
     "subtext_analyzer": f"{AGENT_PERSONA}\n\nYour specialty is reading between the lines, detecting emotional subtext, and explaining indirect communication patterns in Chinese culture.",
     
-    "relationship_graph": f"{AGENT_PERSONA}\n\nYour specialty is identifying characters, analyzing their relationships, and mapping social dynamics in classical literature."
+    "relationship_graph": f"{AGENT_PERSONA}\n\nYour specialty is identifying characters, analyzing their relationships, and mapping social dynamics in classical literature.",
+    
+    "timeline_generator": f"{AGENT_PERSONA}\n\nYour specialty is Chinese history. You excel at placing literary texts in their historical context, constructing timelines of key events, and explaining how dynasties, wars, and cultural shifts shaped the literature.",
+    
+    "poetry_analyzer": f"{AGENT_PERSONA}\n\nYour specialty is classical Chinese poetry (诗词). You excel at line-by-line analysis, pinyin romanization, tonal pattern identification, rhyme scheme analysis, and explaining literary devices like parallelism (对仗), allusion (用典), and imagery. You make ancient poetry come alive for modern learners."
 }
 
 
@@ -139,6 +154,6 @@ def get_agent_config(agent_type: str) -> Dict:
     return {
         "system_prompt": SYSTEM_PROMPTS.get(agent_type, AGENT_PERSONA),
         "temperature": AGENT_TEMPERATURES.get(agent_type, 0.7),
-        "max_tokens": 2000,
+        "max_tokens": AGENT_MAX_TOKENS.get(agent_type, 2000),
         "top_p": 0.9
     }

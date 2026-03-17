@@ -7,10 +7,11 @@ import streamlit as st
 import streamlit.components.v1 as components
 import requests
 import json
-from typing import List, Optional
+import os
+from typing import List
 
-API_BASE_URL = "http://localhost:8001"
-WS_BASE_URL = "ws://localhost:8001"
+API_BASE_URL = os.getenv("CULTURELENS_API_URL", "http://localhost:8001")
+WS_BASE_URL = API_BASE_URL.replace("http://", "ws://").replace("https://", "wss://")
 
 
 # ─── API helpers ──────────────────────────────────────────────────────────────
@@ -352,6 +353,7 @@ def build_realtime_widget(session_id: str, source_text: str, annotations: List[d
 
         // ── WebSocket for real-time sync ──
         let ws;
+        let pingInterval = null;
         function connectWS() {{
             ws = new WebSocket(WS_URL);
             const status = document.getElementById('ws-status');
@@ -364,6 +366,7 @@ def build_realtime_widget(session_id: str, source_text: str, annotations: List[d
             ws.onclose = () => {{
                 status.textContent = '○ Reconnecting...';
                 status.className = 'ws-disconnected';
+                if (pingInterval) {{ clearInterval(pingInterval); pingInterval = null; }}
                 setTimeout(connectWS, 2000);
             }};
 
@@ -397,7 +400,8 @@ def build_realtime_widget(session_id: str, source_text: str, annotations: List[d
             }};
 
             // keep alive
-            setInterval(() => {{
+            if (pingInterval) clearInterval(pingInterval);
+            pingInterval = setInterval(() => {{
                 if (ws.readyState === WebSocket.OPEN) {{
                     ws.send(JSON.stringify({{ type: 'ping' }}));
                 }}
